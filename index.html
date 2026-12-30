@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<!-- The browser blocks every network request from this page: no fetch, images, fonts, outside scripts or form posts. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phrase to password</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#0b0c10,#f1f3fb);--soft:light-dark(#eef2ff,#171d33);--line:light-dark(#7d86a3,#6b769c);--blue:#1240e0;--link:light-dark(#1240e0,#9db4ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Space Grotesk",system-ui,sans-serif;font-weight:600;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,5vw,46px)}h2{font-size:22px}p{margin:0}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--link);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:100vh}
+form{padding:clamp(24px,4vw,56px) max(16px,4vw);display:grid;gap:18px;align-content:start}
+label,.lab{font-weight:600;display:block;margin-bottom:6px}
+.hint{font-size:14px;margin-top:6px;opacity:.8}
+textarea,input[type=text],input[type=password]{width:100%;min-height:48px;padding:11px 12px;border:1px solid var(--line);border-radius:6px;background:var(--soft)}
+textarea{min-height:92px;resize:vertical;display:block}
+.with{display:flex;gap:8px}
+.b{min-height:48px;padding:0 16px;border:1px solid var(--line);border-radius:6px;background:none;cursor:pointer;flex:none}
+.go{border:0;background:var(--blue);color:#fff;font-weight:600;font-size:17px;min-height:54px;border-radius:6px;cursor:pointer}
+.go:disabled{opacity:.6}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.step{display:flex;align-items:center;gap:6px}.step .b{width:48px;padding:0;font-size:20px}.step output{flex:1;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;margin:0;cursor:pointer}.chk input{width:22px;height:22px;accent-color:var(--blue)}
+aside{background:var(--blue);color:#fff;padding:clamp(24px,4vw,56px) max(16px,4vw);display:flex;flex-direction:column;gap:20px}
+aside :focus-visible{outline-color:#fff}
+#tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:6px}
+#tiles span{aspect-ratio:4/5;display:grid;place-items:center;background:#fff;color:#0b0c10;border-radius:5px;font:600 25px "Space Grotesk",monospace}
+#tiles .n{background:#b9c9ff}#tiles .s{background:#0b0c10;color:#fff}#tiles .e{background:#ffffff26}
+.acts{display:flex;gap:8px;flex-wrap:wrap}aside .b{border-color:#fff}aside .main{background:#fff;color:#1240e0;font-weight:600;flex:1}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:list-item;padding-block:10px}ol{margin:0;padding-inline-start:22px;display:grid;gap:8px}
+#plain{width:100%;background:none;border:1px solid #ffffff99;font-family:ui-monospace,monospace}
+@media(max-width:640px){main{grid-template-columns:minmax(0,1fr);min-height:0}}
+</style>
+<main>
+<form id="f" autocomplete="off">
+<h1>Phrase to password</h1>
+<div><label for="phrase">Your phrase</label><textarea id="phrase" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="A sentence you never forget"></textarea><p class="hint">Any language. Capitals, accents and punctuation count.</p></div>
+<div><label for="code">Your code</label><div class="with"><input id="code" type="password" autocapitalize="none" autocomplete="off" spellcheck="false"><button class="b" type="button" id="eye" aria-pressed="false">Show</button></div><p class="hint" id="weak">Keep this secret. Letters and digits both work.</p></div>
+<div><label for="site">Site or app (optional)</label><input id="site" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="github.com"><p class="hint">Each site name gives a different password.</p></div>
+<div class="opts">
+<div><span class="lab">Length</span><div class="step"><button class="b" type="button" data-k="len" data-d="-1" aria-label="Shorter">−</button><output id="len">20</output><button class="b" type="button" data-k="len" data-d="1" aria-label="Longer">+</button></div></div>
+<div><span class="lab">Version</span><div class="step"><button class="b" type="button" data-k="ver" data-d="-1" aria-label="Previous version">−</button><output id="ver">1</output><button class="b" type="button" data-k="ver" data-d="1" aria-label="Next version">+</button></div></div>
+</div>
+<label class="chk"><input type="checkbox" id="sym" checked>Include symbols</label>
+<button class="go" id="go">Create password</button>
+</form>
+<aside id="out" aria-live="polite">
+<h2 id="head">Your password appears here</h2>
+<div id="tiles" aria-hidden="true"></div>
+<div id="res" hidden><input id="plain" type="text" readonly aria-label="Password"></div>
+<div class="acts" id="acts" hidden><button class="b main" type="button" id="copy">Copy password</button><button class="b" type="button" id="clear">Clear all</button></div>
+<p id="note">Same phrase, code, site and settings: same password, every time.</p>
+<p>Everything is calculated on this device. The page saves and sends nothing, so a forgotten phrase or code can't be recovered.</p>
+<p>If a site makes you change your password, raise the version by one.</p>
+<details><summary>How it is calculated</summary><ol>
+<li>The phrase is cleaned up: extra spaces, curly quotes and long dashes are made uniform.</li>
+<li>Phrase and code together are the secret. The site name is the salt.</li>
+<li>PBKDF2-HMAC-SHA-256 runs 1,000,000 rounds to make a 256-bit key. This slows down guessing.</li>
+<li>HMAC-SHA-256 with that key turns the length, symbols setting and version into a stream of bytes.</li>
+<li>Those bytes pick the characters without bias, with at least one of each kind, then shuffle them. Look-alikes such as l, I, 1, O and 0 are left out.</li>
+</ol></details>
+</aside>
+</main>
+<script>
+/*CORE*/
+const ITER=1000000,te=new TextEncoder();
+// Phones swap in curly quotes, long dashes and extra spaces: undo that so every device agrees.
+const norm=s=>s.normalize('NFKC').replace(/[‘’ʼ]/g,"'").replace(/[“”]/g,'"').replace(/[–—]/g,'-').replace(/\s+/g,' ').trim();
+async function makePassword({phrase,code,site,len,sym,ver}){
+  const secret=te.encode(JSON.stringify([norm(phrase),code.normalize('NFKC')]));
+  const salt=te.encode(JSON.stringify(['phrase-to-password','v1',norm(site).toLowerCase()]));
+  const base=await crypto.subtle.importKey('raw',secret,'PBKDF2',false,['deriveBits']);
+  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:ITER},base,256);
+  const key=await crypto.subtle.importKey('raw',bits,{name:'HMAC',hash:'SHA-256'},false,['sign']);
+  const block=async t=>new Uint8Array(await crypto.subtle.sign('HMAC',key,te.encode(t)));
+  let buf=[],n=0;
+  const pick=async max=>{ // unbiased number in [0,max)
+    const lim=256-256%max;
+    for(;;){
+      if(!buf.length)buf=[...await block(JSON.stringify(['pw',len,sym,ver,n++]))];
+      const b=buf.shift();if(b<lim)return b%max;
+    }};
+  // Look-alikes (l I 1 O 0 o) are left out.
+  const sets=['abcdefghijkmnpqrstuvwxyz','ABCDEFGHJKLMNPQRSTUVWXYZ','23456789'];
+  if(sym)sets.push('!#$%&*+-=?@_');
+  const all=sets.join(''),out=[];
+  for(const s of sets)out.push(s[await pick(s.length)]);
+  while(out.length<len)out.push(all[await pick(all.length)]);
+  for(let i=out.length-1;i>0;i--){const j=await pick(i+1);[out[i],out[j]]=[out[j],out[i]]}
+  const c=await block('check');
+  return{pw:out.join(''),check:String((c[0]<<8|c[1])%1000).padStart(3,'0')};
+}
+/*END*/
+{
+const $=i=>document.getElementById(i),lim={len:[8,40],ver:[1,99]},v={len:20,ver:1};let run=0;
+const empty=()=>{$('tiles').innerHTML='<span class="e"></span>'.repeat(v.len)};
+const reset=()=>{run++;$('plain').value='';$('res').hidden=$('acts').hidden=true;$('go').disabled=false;$('go').textContent='Create password';$('head').textContent='Your password appears here';$('note').textContent='Same phrase, code, site and settings: same password, every time.';empty()};
+const show=()=>{for(const k in v)$(k).textContent=v[k];reset()};
+const hint=()=>{const n=$('code').value.length;$('weak').textContent=n&&n<8?'Short code. If your phrase is a known lyric, the code is the only real secret: 8 or more characters is much safer.':'Keep this secret. Letters and digits both work.'};
+document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;v[k]=Math.min(lim[k][1],Math.max(lim[k][0],v[k]+ +b.dataset.d));show()});
+$('f').addEventListener('input',()=>{hint();reset()});
+$('eye').onclick=()=>{const s=$('code').type==='password';$('code').type=s?'text':'password';$('eye').textContent=s?'Hide':'Show';$('eye').setAttribute('aria-pressed',s)};
+$('f').onsubmit=async e=>{e.preventDefault();reset();
+  const miss=!norm($('phrase').value)?'phrase':!$('code').value?'code':'';
+  if(miss){$('head').textContent='Add your '+miss+' first';$(miss).focus();return}
+  const me=run;$('go').disabled=true;$('go').textContent='Calculating…';
+  try{
+    const r=await makePassword({phrase:$('phrase').value,code:$('code').value,site:$('site').value,len:v.len,sym:$('sym').checked,ver:v.ver});
+    if(me!==run)return;
+    $('tiles').replaceChildren(...[...r.pw].map(c=>{const s=document.createElement('span');s.textContent=c;s.className=/\d/.test(c)?'n':/[a-z]/i.test(c)?'':'s';return s}));
+    $('plain').value=r.pw;$('res').hidden=$('acts').hidden=false;
+    const site=norm($('site').value).toLowerCase();
+    $('head').textContent=site?'Password for '+site:'Your password';
+    $('note').textContent='Check number '+r.check+'. If you see a different one next time for this site, there is a typo in the phrase or code. Keep this number private.';
+    if(innerWidth<=640)$('out').scrollIntoView({block:'start'});
+  }catch(x){if(me===run)$('head').textContent='This browser could not calculate it. Try an up-to-date browser.'}
+  finally{if(me===run){$('go').disabled=false;$('go').textContent='Create password'}}
+};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('plain').value);$('copy').textContent='Copied'}catch{$('plain').focus();$('plain').select();$('copy').textContent='Selected, copy it by hand'}setTimeout(()=>$('copy').textContent='Copy password',2000)};
+$('clear').onclick=()=>{$('f').reset();v.len=20;v.ver=1;hint();show();$('phrase').focus()};
+show();
+}
+</script></body></html>
